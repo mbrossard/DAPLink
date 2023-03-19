@@ -19,14 +19,21 @@
  * limitations under the License.
  */
 
+#ifdef IO_CONFIG_OVERRIDE // Override if IO_CONFIG_OVERRIDE is defined
+#include "IO_Config_Override.h"
+#ifndef __IO_CONFIG_H__
+#define __IO_CONFIG_H__
+#endif
+#endif
+
 #ifndef __IO_CONFIG_H__
 #define __IO_CONFIG_H__
 
 #include "stm32f1xx.h"
-#include "compiler.h"
 #include "daplink.h"
 
-COMPILER_ASSERT(DAPLINK_HIC_ID == DAPLINK_HIC_ID_STM32F103XB);
+COMPILER_ASSERT((DAPLINK_HIC_ID == DAPLINK_HIC_ID_STM32F103XB) ||
+                (DAPLINK_HIC_ID == DAPLINK_HIC_ID_STM32F103X8));
 
 // USB control pin
 #define USB_CONNECT_PORT_ENABLE()    __HAL_RCC_GPIOA_CLK_ENABLE()
