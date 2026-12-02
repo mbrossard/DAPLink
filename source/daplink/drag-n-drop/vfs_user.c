@@ -315,8 +315,9 @@ static uint32_t get_file_size(vfs_read_cb_t read_func)
     return read_func(0, NULL, 0);
 }
 
+// Room for the default URL with every key expanded
 #ifndef EXPANSION_BUFFER_SIZE
-#define EXPANSION_BUFFER_SIZE 128
+#define EXPANSION_BUFFER_SIZE 160
 #endif
 
 uint32_t expand_string_in_region(uint8_t *buf, uint32_t size, uint32_t start, uint32_t pos, const char *input) {
