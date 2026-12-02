@@ -41,7 +41,7 @@
 #define DAPLINK_ROM_SIZE                0x00040000 /* Limit to 256 KB */
 
 #define DAPLINK_RAM_START               0x20000000
-#define DAPLINK_RAM_SIZE                0x00018000
+#define DAPLINK_RAM_SIZE                0x00010000 /* Limit to 64 KB (F401xB/C) */
 
 /* ROM sizes */
 
@@ -57,9 +57,9 @@
 /* RAM sizes */
 
 #define DAPLINK_RAM_APP_START           0x20000000
-#define DAPLINK_RAM_APP_SIZE            0x00017F00
+#define DAPLINK_RAM_APP_SIZE            0x0000FF00
 
-#define DAPLINK_RAM_SHARED_START        0x20017F00
+#define DAPLINK_RAM_SHARED_START        0x2000FF00
 #define DAPLINK_RAM_SHARED_SIZE         0x00000100
 
 /* Flash Programming Info */
