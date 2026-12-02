@@ -190,7 +190,10 @@ static uint32_t DAP_Delay(const uint8_t *request, uint8_t *response) {
            (uint32_t)(*(request+1) << 8);
   delay *= ((CPU_CLOCK/1000000U) + (DELAY_SLOW_CYCLES-1U)) / DELAY_SLOW_CYCLES;
 
-  PIN_DELAY_SLOW(delay);
+  // PIN_DELAY_SLOW(0) would count down through 2^32 iterations
+  if (delay != 0U) {
+    PIN_DELAY_SLOW(delay);
+  }
 
   *response = DAP_OK;
   return ((2U << 16) | 1U);
