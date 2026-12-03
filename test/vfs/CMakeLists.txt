@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.15)
 
 project(vfs_test VERSION 1.0 LANGUAGES C)
 
-add_compile_definitions(DAPLINK_DEBUG DAPLINK_DEBUG_STDOUT
+add_compile_definitions(DAPLINK_DEBUG DAPLINK_DEBUG_STDOUT DRAG_N_DROP_SUPPORT
     DEBUG_FLASH_MANAGER=1 DEBUG_INTELHEX=1 DEBUG_IAP_FLASH=1
     DAPLINK_DISABLE_STATIC_CHECKS DAPLINK_VFS_TESTS)
 
@@ -34,8 +34,8 @@ set(SOURCES main.c intf_flash.c util.c
     ../../source/daplink/validation.c
     ../../source/target/target_default.c)
 
-set(IF_SRC ../../source/daplink/interface/daplink.c target_flash.c)
-set(BL_SRC ../../source/daplink/bootloader/daplink.c)
+set(IF_SRC target_flash.c)
+set(BL_SRC)
 
 add_executable(vfs_test_nrf52820_if ${SOURCES} ${IF_SRC} target_nrf52833.c)
 target_compile_definitions(vfs_test_nrf52820_if PUBLIC -DINTERFACE_NRF52820 ${IF_DEFS})
