@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013-2021 ARM Limited. All rights reserved.
+ * Copyright (c) 2013-2022 ARM Limited. All rights reserved.
  * Copyright 2019, Cypress Semiconductor Corporation
  * or a subsidiary of Cypress Semiconductor Corporation.
  *
@@ -19,8 +19,8 @@
  *
  * ----------------------------------------------------------------------
  *
- * $Date:        7. September 2021
- * $Revision:    V2.1.1
+ * $Date:        5. December 2022
+ * $Revision:    V2.1.2
  *
  * Project:      CMSIS-DAP Source
  * Title:        DAP.c CMSIS-DAP Commands
@@ -730,7 +730,8 @@ static uint32_t DAP_SWD_Transfer(const uint8_t *request, uint8_t *response) {
 
   request_count = *request++;
 
-  for (; request_count != 0U; request_count--) {
+  while (request_count != 0) {
+    request_count--;
     request_value = *request++;
     if ((request_value & DAP_TRANSFER_RnW) != 0U) {
       // Read register
@@ -911,7 +912,8 @@ static uint32_t DAP_SWD_Transfer(const uint8_t *request, uint8_t *response) {
     }
   }
 
-  for (; request_count != 0U; request_count--) {
+  while (request_count != 0) {
+    request_count--;
     // Process canceled requests
     request_value = *request++;
     if ((request_value & DAP_TRANSFER_RnW) != 0U) {
@@ -1004,7 +1006,8 @@ static uint32_t DAP_JTAG_Transfer(const uint8_t *request, uint8_t *response) {
 
   request_count = *request++;
 
-  for (; request_count != 0U; request_count--) {
+  while (request_count != 0) {
+    request_count--;
     request_value = *request++;
     request_ir = (request_value & DAP_TRANSFER_APnDP) ? JTAG_APACC : JTAG_DPACC;
     if ((request_value & DAP_TRANSFER_RnW) != 0U) {
@@ -1181,7 +1184,8 @@ static uint32_t DAP_JTAG_Transfer(const uint8_t *request, uint8_t *response) {
     }
   }
 
-  for (; request_count != 0U; request_count--) {
+  while (request_count != 0) {
+    request_count--;
     // Process canceled requests
     request_value = *request++;
     if ((request_value & DAP_TRANSFER_RnW) != 0U) {
