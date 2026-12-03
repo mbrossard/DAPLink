@@ -34,6 +34,11 @@
 
 #if ((DAPLINK_ROM_UPDATE_SIZE != 0) || defined(DAPLINK_BOOTLOADER_UPDATE))
 
+// Where this firmware reads its own flash: the host tests map it to memory
+#ifndef DAPLINK_ROM_PTR
+#define DAPLINK_ROM_PTR(addr)   ((const uint8_t *)(addr))
+#endif
+
 // Set to 1 to enable debugging
 #ifndef DEBUG_IAP_FLASH
 #define DEBUG_IAP_FLASH     0
@@ -481,7 +486,7 @@ static error_t intercept_sector_erase(uint32_t addr)
 
     if (DAPLINK_ROM_UPDATE_START == addr) {
         uint32_t addr = DAPLINK_ROM_UPDATE_START;
-        status = critical_erase_and_program(addr, (uint8_t *)DAPLINK_ROM_IF_START, DAPLINK_MIN_WRITE_SIZE);
+        status = critical_erase_and_program(addr, DAPLINK_ROM_PTR(DAPLINK_ROM_IF_START), DAPLINK_MIN_WRITE_SIZE);
 
         if (ERROR_SUCCESS == status) {
             // Intercept was successful
@@ -514,14 +519,12 @@ static error_t critical_erase_and_program(uint32_t addr, const uint8_t *data, ui
         return ERROR_ERASE_ALL;
     }
 
-#ifndef DAPLINK_VFS_TESTS
     // Program the interface's vector table
     iap_status = flash_program_page(addr, size, (uint8_t *)data);
 
     if (iap_status != 0) {
         return ERROR_IAP_WRITE;
     }
-#endif
 
     return ERROR_SUCCESS;
 }
