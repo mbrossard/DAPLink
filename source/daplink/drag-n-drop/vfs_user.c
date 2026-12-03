@@ -589,6 +589,9 @@ static uint32_t update_details_txt_file(uint8_t *buf, uint32_t size, uint32_t st
 #ifdef HID_ENDPOINT
         ", HID"
 #endif
+#ifdef BULK_ENDPOINT
+        ", Bulk"
+#endif
 #if (WEBUSB_INTERFACE)
         ", WebUSB"
 #endif
