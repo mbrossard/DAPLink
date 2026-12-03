@@ -371,8 +371,9 @@ Configure the SWDIO DAP hardware I/O pin to output mode. This function is
 called prior \ref PIN_SWDIO_OUT function calls.
 */
 __STATIC_FORCEINLINE void     PIN_SWDIO_OUT_ENABLE  (void) {
-    pin_out_init(SWDIO_OUT_PIN_PORT, SWDIO_OUT_PIN, SWDIO_OUT_PIN_Bit);
     clear_gpio(SWDIO_OUT_PIN_PORT, SWDIO_OUT_PIN);
+    SWDIO_OUT_PIN_PORT->MODER = (SWDIO_OUT_PIN_PORT->MODER & ~(3U << (2U * SWDIO_OUT_PIN_Bit)))
+                              | (1U << (2U * SWDIO_OUT_PIN_Bit));
 }
 
 /** SWDIO I/O pin: Switch to Input mode (used in SWD mode only).
@@ -380,7 +381,7 @@ Configure the SWDIO DAP hardware I/O pin to input mode. This function is
 called prior \ref PIN_SWDIO_IN function calls.
 */
 __STATIC_FORCEINLINE void     PIN_SWDIO_OUT_DISABLE (void) {
-    pin_in_init(SWDIO_OUT_PIN_PORT, SWDIO_OUT_PIN, SWDIO_OUT_PIN_Bit, 0);
+    SWDIO_OUT_PIN_PORT->MODER &= ~(3U << (2U * SWDIO_OUT_PIN_Bit));
     set_gpio(SWDIO_OUT_PIN_PORT, SWDIO_OUT_PIN);
 }
 
