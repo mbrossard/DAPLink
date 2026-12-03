@@ -80,6 +80,8 @@ typedef struct __attribute__((__packed__)) target_cfg {
     char *target_part_number;   /*!< Part number of the target device. Must match the Dname attribute value
                                      of the device's CMSIS DFP. Maximum 60 characters including terminal NULL. */
     //@}
+
+    uint32_t uf2_family_id;     /*!< UF2 family of the target's images; 0 takes the first family in a file */
 } target_cfg_t;
 
 extern target_cfg_t target_device;

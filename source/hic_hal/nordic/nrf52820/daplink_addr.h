@@ -52,6 +52,9 @@
 #define DAPLINK_SECTOR_SIZE             0x00001000
 #define DAPLINK_MIN_WRITE_SIZE          0x00000100
 
+// UF2 family of this interface's own images
+#define DAPLINK_UF2_FAMILY_ID           0x820D9A5F
+
 /* Current build */
 
 #if defined(DAPLINK_BL)

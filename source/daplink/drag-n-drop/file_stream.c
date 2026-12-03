@@ -30,6 +30,10 @@
 #include "flash_decoder.h"
 #include "error.h"
 #include "cmsis_os2.h"
+#include "daplink_addr.h"
+#if defined(DAPLINK_IF)
+#include "target_board.h"
+#endif
 #include "compiler.h"
 #include "validation.h"
 
@@ -64,7 +68,10 @@ typedef struct {
 } hex_state_t;
 
 typedef struct {
-    // bool parsing_complete;
+    uint32_t family;        // Family being flashed, 0 until a block names one
+    uint32_t num_blocks;    // Blocks in that family's part of the file
+    uint32_t blocks_seen;
+    uint32_t blocks_flashed;
 } uf2_state_t;
 
 typedef union {
@@ -383,46 +390,94 @@ static error_t close_hex(void *state)
 
 /* UF2 file processing */
 
+#define UF2_FLAG_FAMILY_ID_PRESENT  0x00002000
+
+#ifndef DAPLINK_UF2_FAMILY_ID
+#define DAPLINK_UF2_FAMILY_ID       0
+#endif
+
 static bool detect_uf2(const uint8_t *data, uint32_t size)
 {
-    return 1 == validate_uf2block(data, size);
+    return (size >= sizeof(UF2_Block)) && (1 == validate_uf2block(data, sizeof(UF2_Block)));
 }
 
 static error_t open_uf2(void *state)
 {
-    error_t status;
-    // uf2_state_t *uf2_state = (uf2_state_t *)state;
-    // memset(uf2_state, 0, sizeof(*uf2_state));
-    // uf2_state->parsing_complete = false;
-    status = flash_decoder_open();
-    return status;
+    uf2_state_t *uf2_state = (uf2_state_t *)state;
+    memset(uf2_state, 0, sizeof(*uf2_state));
+    return flash_decoder_open();
+}
+
+static uint32_t target_uf2_family(void)
+{
+#if defined(DAPLINK_IF)
+    if (g_board_info.target_cfg) {
+        return g_board_info.target_cfg->uf2_family_id;
+    }
+#endif
+    return 0;
+}
+
+// A file may carry images for several chips, each tagged with its family:
+// flash the blocks for this interface or its target. With no family
+// configured for the target, the first family in the file is taken.
+static bool uf2_block_wanted(uf2_state_t *uf2_state, const UF2_Block *block)
+{
+    uint32_t family;
+
+    if (!(block->flags & UF2_FLAG_FAMILY_ID_PRESENT)) {
+        return true;
+    }
+    family = block->reserved;
+    if (uf2_state->family == 0) {
+        if ((family == DAPLINK_UF2_FAMILY_ID) || (family == target_uf2_family()) ||
+                (target_uf2_family() == 0)) {
+            uf2_state->family = family;
+        }
+    }
+    return family == uf2_state->family;
 }
 
 static error_t write_uf2(void *state, const uint8_t *data, uint32_t size)
 {
+    uf2_state_t *uf2_state = (uf2_state_t *)state;
     error_t status = ERROR_SUCCESS;
-    uint32_t start_addr;
-    const flash_intf_t *flash_intf;
-    const UF2_Block *block;
 
-    if (1 != validate_uf2block(data, size)) {
-        return ERROR_FD_UNSUPPORTED_UPDATE;
+    for (; size >= sizeof(UF2_Block); data += sizeof(UF2_Block), size -= sizeof(UF2_Block)) {
+        const UF2_Block *block = (const UF2_Block *)data;
+
+        if (1 != validate_uf2block(data, sizeof(UF2_Block))) {
+            return ERROR_FD_UNSUPPORTED_UPDATE;
+        }
+        if (!uf2_block_wanted(uf2_state, block)) {
+            continue;
+        }
+
+        uf2_state->num_blocks = block->numBlocks;
+        uf2_state->blocks_seen++;
+        if (!(block->flags & UF2_FLAG_NOFLASH)) {
+            status = flash_decoder_write(block->targetAddr, block->data, block->payloadSize);
+            if (ERROR_SUCCESS != status) {
+                return status;
+            }
+            uf2_state->blocks_flashed++;
+        }
+        if (uf2_state->blocks_seen >= uf2_state->num_blocks) {
+            return ERROR_SUCCESS_DONE;
+        }
     }
-
-    block = (const UF2_Block *)data;
-    if (block->flags & UF2_FLAG_NOFLASH) {
-        return ERROR_SUCCESS;
-    }
-
-    status = flash_decoder_write(block->targetAddr, block->data, block->payloadSize);
-
     return status;
 }
 
 static error_t close_uf2(void *state)
 {
-    error_t status;
-    status = flash_decoder_close();
+    uf2_state_t *uf2_state = (uf2_state_t *)state;
+    error_t status = flash_decoder_close();
+
+    if (uf2_state->blocks_flashed == 0) {
+        // No block for this interface or its target
+        status = ERROR_FD_INCOMPATIBLE_IMAGE;
+    }
     return status;
 }
 
