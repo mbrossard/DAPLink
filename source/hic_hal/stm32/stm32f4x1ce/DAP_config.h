@@ -64,6 +64,9 @@ This information includes:
 /// required.
 #define IO_PORT_WRITE_CYCLES    2U              ///< I/O Cycles: 2=default, 1=Cortex-M0+ fast I/0.
 
+/// Delay cycles added to each fast-mode SWD/JTAG clock phase (0..3), giving SWDIO/TDO time to settle.
+#define DELAY_FAST_CYCLES       3U
+
 /// Indicate that Serial Wire Debug (SWD) communication mode is available at the Debug Access Port.
 /// This information is returned by the command \ref DAP_Info as part of <b>Capabilities</b>.
 #define DAP_SWD                 1               ///< SWD Mode:  1 = available, 0 = not available.
