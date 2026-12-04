@@ -1816,6 +1816,14 @@ __WEAK void USBD_Reset_Event(void)
 #endif
 #endif  /* (USBD_CDC_ACM_ENABLE) */
 
+/* Class state that must not survive a USB bus reset */
+void usbd_class_reset(void)
+{
+#if (USBD_BULK_ENABLE)
+    usbd_bulk_init();
+#endif
+}
+
 __WEAK void board_usb_sof_event(void) {}
 
 #if   ((USBD_HID_ENABLE) || (USBD_ADC_ENABLE) || (USBD_CDC_ACM_ENABLE) || (USBD_CLS_ENABLE))
