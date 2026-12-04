@@ -18,7 +18,22 @@ typedef struct {
     char *input_file;
     char *ref_file;
     flash_location_t location;
+    uint32_t write_size;    // Bytes per stream write, as several USB sectors; 0 for one sector
+    error_t close_status;   // Expected from stream_close(); a failure needs no reference file
 } vfs_tests_t;
+
+// Target images from make_target_image.py and hex2uf2.py, in both
+// interface builds: the test target is an nRF52833
+#define TARGET_TESTS \
+    { "files/target.hex", "files/target.bin", TARGET_FLASH }, \
+    { "files/target.bin", "files/target.bin", TARGET_FLASH }, \
+    { "files/target.uf2", "files/target.bin", TARGET_FLASH }, \
+    { "files/target.uf2", "files/target.bin", TARGET_FLASH, 4096 }, \
+    { "files/target-nofamily.uf2", "files/target.bin", TARGET_FLASH }, \
+    { "files/target-comment.uf2", "files/target.bin", TARGET_FLASH }, \
+    { "files/target-multi.uf2", "files/target.bin", TARGET_FLASH }, \
+    { "files/target-multi.uf2", "files/target.bin", TARGET_FLASH, 4096 }, \
+    { "files/target-wrong.uf2", NULL, TARGET_FLASH, 0, ERROR_FD_INCOMPATIBLE_IMAGE },
 
 #if defined(INTERFACE_NRF52820)
 #if defined(DAPLINK_BL)
@@ -38,6 +53,7 @@ vfs_tests_t tests[] = {
         "files/nrf52820_microbit_if_crc.bin",
         INTF_FLASH_IF
     },
+    { "files/nrf52820_microbit_if_crc.uf2", "files/nrf52820_microbit_if_crc.bin", INTF_FLASH_IF, 4096 },
 };
 #elif defined(DAPLINK_IF)
 vfs_tests_t tests[] = {
@@ -56,6 +72,8 @@ vfs_tests_t tests[] = {
         "files/nrf52820_microbit_bl_crc.bin",
         INTF_FLASH_BL
     },
+    { "files/nrf52820_microbit_bl_crc.uf2", "files/nrf52820_microbit_bl_crc.bin", INTF_FLASH_BL, 4096 },
+    TARGET_TESTS
     {
         "files/Out of box experience.hex",
         "files/OOBE-9903.bin",
@@ -98,6 +116,7 @@ vfs_tests_t tests[] = {
         "files/kl27z_microbit_if_crc.bin",
         INTF_FLASH_IF
     },
+    { "files/kl27z_microbit_if_crc.uf2", "files/kl27z_microbit_if_crc.bin", INTF_FLASH_IF, 4096 },
 };
 #elif defined(DAPLINK_IF)
 vfs_tests_t tests[] = {
@@ -116,6 +135,8 @@ vfs_tests_t tests[] = {
         "files/kl27z_microbit_bl_crc.bin",
         INTF_FLASH_BL
     },
+    { "files/kl27z_microbit_bl_crc.uf2", "files/kl27z_microbit_bl_crc.bin", INTF_FLASH_BL, 4096 },
+    TARGET_TESTS
     {
         "files/Out of box experience.hex",
         "files/OOBE-9903.bin",
@@ -168,90 +189,123 @@ extern uint32_t intf_flash_addr;
 extern uint32_t intf_flash_size;
 extern uint8_t intf_flash_byte[];
 
+// The micro:bit out-of-box files are downloaded by hand (see README.md)
+static bool is_optional(const char *path)
+{
+    return (strncmp(path, "files/OOBE", 10) == 0) || (strncmp(path, "files/Out of box", 16) == 0);
+}
+
+static bool missing(const char *path)
+{
+    FILE *f = path ? fopen(path, "rb") : NULL;
+    if (f) {
+        fclose(f);
+        return false;
+    }
+    return path != NULL;
+}
+
+static uint8_t *flash_at(flash_location_t location, uint32_t pos, uint32_t size)
+{
+    switch (location) {
+#if defined(DAPLINK_IF)
+    case TARGET_FLASH:
+        util_assert((pos + size) <= target_flash_size);
+        return &(target_flash_byte[pos]);
+#endif
+    case INTF_FLASH_BL:
+        util_assert((pos + size) <= DAPLINK_ROM_BL_SIZE);
+        return &(intf_flash_byte[(DAPLINK_ROM_BL_START - DAPLINK_ROM_START) + pos]);
+    case INTF_FLASH_IF:
+        util_assert((pos + size) <= DAPLINK_ROM_IF_SIZE);
+        return &(intf_flash_byte[(DAPLINK_ROM_IF_START - DAPLINK_ROM_START) + pos]);
+    default:
+        fprintf(stderr, "Unexpected location\r\n");
+        exit(-1);
+    }
+}
+
+static void run(const vfs_tests_t *test)
+{
+    static uint8_t buffer[4096];
+    uint32_t to_read = test->write_size ? test->write_size : 512;
+    uint32_t l, pos = 0;
+    bool first_block = true;
+    error_t status = ERROR_SUCCESS;
+    FILE *f;
+
+    util_assert(to_read <= sizeof(buffer) && (to_read % 512) == 0);
+#if defined(DAPLINK_IF)
+    if (test->location == TARGET_FLASH) {
+        // Start each target test from erased flash, so a gap reads 0xFF
+        memset(target_flash_byte, 0xFF, target_flash_size);
+    }
+#endif
+
+    f = fopen(test->input_file, "rb");
+    while ((l = fread(buffer, 1, to_read, f)) > 0) {
+        if (first_block) {
+            status = stream_open(stream_start_identify(buffer, l));
+            if (status != ERROR_SUCCESS) {
+                fprintf(stderr, "Error opening stream (%i): %s\r\n", status, error_get_string(status));
+                exit(-1);
+            }
+            first_block = false;
+        }
+        status = stream_write(buffer, l);
+        if (status != ERROR_SUCCESS_DONE && status != ERROR_SUCCESS_DONE_OR_CONTINUE && status != ERROR_SUCCESS) {
+            fprintf(stderr, "Error '%s' (%i): %s\r\n", test->input_file, status, error_get_string(status));
+            exit(-1);
+        } else if (ERROR_SUCCESS_DONE == status) {
+            break;
+        }
+    }
+    fclose(f);
+
+    status = stream_close();
+    if (status != test->close_status) {
+        fprintf(stderr, "Error '%s' closing stream: %s, expected %s\r\n", test->input_file,
+                error_get_string(status), error_get_string(test->close_status));
+        exit(-1);
+    }
+    if (test->ref_file == NULL) {
+        fprintf(stderr, "Success '%s' (%s)\r\n", test->input_file, error_get_string(status));
+        return;
+    }
+
+    f = fopen(test->ref_file, "rb");
+    while ((l = fread(buffer, 1, sizeof(buffer), f)) > 0) {
+        uint8_t *ptr = flash_at(test->location, pos, l);
+        for (uint32_t b = 0; b < l; b++) {
+            if (ptr[b] != buffer[b]) {
+                fprintf(stderr, "Error '%s': mismatch at offset 0x%08x\r\n", test->input_file, pos + b);
+                exit(-1);
+            }
+        }
+        pos += l;
+    }
+    fclose(f);
+    fprintf(stderr, "Success '%s', %u-byte writes (checked %u bytes)\r\n", test->input_file, to_read, pos);
+}
+
 int main(int argc, char **argv)
 {
-    uint8_t buffer[512];
+    uint32_t skipped = 0;
 
     for (uint32_t t = 0; t < sizeof(tests) / sizeof(vfs_tests_t); t++) {
-        uint32_t i = 0, l = 0, to_read = sizeof(buffer);
-        bool first_block = true;
-        FILE *f = fopen(tests[t].input_file, "rb");
-        if (f == NULL) {
-            fprintf(stderr, "File not '%s' found\r\n", tests[t].input_file);
-            exit(-1);
-        }
-
-        error_t status;
-        while ((l = fread(buffer, 1, to_read, f)) > 0) {
-            fprintf(stderr, "Block %i, size=%i\r\n", i, l);
-            if (first_block) {
-            stream_type_t stream = stream_start_identify(buffer, l);
-                status = stream_open(stream);
-                if (status != ERROR_SUCCESS) {
-                    fprintf(stderr, "Error opening stream (%i): %s\r\n", status, error_get_string(status));
-                    exit(-1);
-                }
-                first_block = false;
-            }
-            status = stream_write(buffer, l);
-            if(status != ERROR_SUCCESS_DONE && status != ERROR_SUCCESS_DONE_OR_CONTINUE && status != ERROR_SUCCESS) {
-                fprintf(stderr, "Error (%i): %s\r\n", status, error_get_string(status));
-                exit(-1);
-                break;
-            } else if (ERROR_SUCCESS_DONE == status) {
-                break;
-            }
-            i++;
-        }
-
-        fclose(f);
-        status = stream_close();
-
-        if (status == ERROR_SUCCESS) {
-            FILE *f = fopen(tests[t].ref_file, "rb");
-            if (f == NULL) {
-                fprintf(stderr, "File not '%s' found\r\n", tests[t].ref_file);
+        const char *absent = missing(tests[t].input_file) ? tests[t].input_file :
+                             missing(tests[t].ref_file) ? tests[t].ref_file : NULL;
+        if (absent) {
+            fprintf(stderr, "File '%s' not found\r\n", absent);
+            if (!is_optional(absent)) {
                 exit(-1);
             }
-
-            i = 0;
-            int pos = 0, check = 0;
-            while ((l = fread(buffer, 1, to_read, f)) > 0) {
-                fprintf(stderr, "Check block %i, size=%i\r\n", i, l);
-                uint8_t *ptr = 0;
-                switch (tests[t].location) {
-#if defined(DAPLINK_IF)
-                case TARGET_FLASH:
-                    ptr = &(target_flash_byte[pos]);
-                    break;
-#endif
-                case INTF_FLASH_BL:
-                    util_assert((pos + l) <= DAPLINK_ROM_BL_SIZE);
-                    ptr = &(intf_flash_byte[(DAPLINK_ROM_BL_START - DAPLINK_ROM_START) + pos]);
-                    break;
-                case INTF_FLASH_IF:
-                    util_assert((pos + l) <= DAPLINK_ROM_IF_SIZE);
-                    ptr = &(intf_flash_byte[(DAPLINK_ROM_IF_SIZE - DAPLINK_ROM_START) + pos]);
-                    break;
-                default:
-                    fprintf(stderr, "Unexpected");
-                    exit(-1);
-                }
-                check = memcmp(ptr, buffer, l);
-                if (check != 0) {
-                    fprintf(stderr, "Mismatch at offset 0x%08x\r\n", pos + (check < 0 ? -check : check));
-                }
-                pos += l;
-                i++;
-            }
-            fprintf(stderr, "Success '%s' (checked %d bytes)\r\n", tests[t].input_file, pos);
-        } else {
-            fprintf(stderr, "Error '%s' closing stream: %s\r\n", tests[t].input_file, error_get_string(status));
-            exit(-1);
+            skipped++;
+            continue;
         }
-
+        run(&tests[t]);
     }
-    fprintf(stdout, "Success\r\n");
+    fprintf(stdout, "Success (%u skipped for missing optional files)\r\n", skipped);
 
     return 0;
 }

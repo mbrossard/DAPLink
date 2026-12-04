@@ -28,7 +28,7 @@ $ cp \
   test/vfs/files
 ```
 
-Download `Out of box experience.hex` from [Out of box experience](https://microbit.org/get-started/user-guide/out-of-box-experience/) into `test/vfs` directory. Use the split universal tool then put the `ih-9900.hex` and `ih-9903.hex` file in `test/vfs/files`.
+Optionally, download `Out of box experience.hex` from [Out of box experience](https://microbit.org/get-started/user-guide/out-of-box-experience/) into `test/vfs` directory. Use the split universal tool then put the `ih-9900.hex` and `ih-9903.hex` file in `test/vfs/files`.
 
 ```
 $ ghead -n -4 files/ih-9900.hex > files/OOBE-9900.hex
@@ -39,18 +39,39 @@ $ tail -n 1 files/ih-9903.hex >> files/OOBE-9903.hex
 $ arm-none-eabi-objcopy --gap-fill 0xFF -Iihex -Obinary files/OOBE-9903.hex files/OOBE-9903.bin
 ```
 
+The UF2 files are made with `hex2uf2.py`, which needs the `intelhex` module from
+`requirements.txt`. The nRF52820 interface has its own UF2 family, `0x820D9A5F`; the KL27Z has
+none, so its files carry no family:
+
 ```
 $ for i in files/kl27z*_crc.hex ; do \
-  uf2conv.py -f 0x7f83e793 -o files/$(basename $i .hex).uf2 $i ; \
+  python hex2uf2.py -o files/$(basename $i .hex).uf2 $i ; \
 done
-$ for i in files/nrf*_crc.hex files/OOBE-9903.hex ; do \
-  uf2conv.py -f 0x621e937a -o files/$(basename $i .hex).uf2 $i ; \
+$ for i in files/nrf*_crc.hex ; do \
+  python hex2uf2.py -o files/$(basename $i .hex).uf2 $i:0x820D9A5F ; \
 done
+$ python hex2uf2.py -o files/OOBE-9903.uf2 files/OOBE-9903.hex:0x621E937A
 ```
+
+The target tests use a generated image for the nRF52833 target (family `0x621E937A`), and a
+second one under another family to check that its blocks are skipped:
+
+```
+$ python make_target_image.py files/target
+$ python make_target_image.py --seed 2 files/other
+$ python hex2uf2.py -o files/target.uf2 files/target.hex:0x621E937A
+$ python hex2uf2.py -o files/target-nofamily.uf2 files/target.hex
+$ python hex2uf2.py --comment -o files/target-comment.uf2 files/target.hex:0x621E937A
+$ python hex2uf2.py -o files/target-multi.uf2 files/other.hex:0x1B57745F files/target.hex:0x621E937A
+$ python hex2uf2.py -o files/target-wrong.uf2 files/other.hex:0x1B57745F
+```
+
+The out-of-box files are optional: a test whose file is missing is skipped.
 
 ## Running the tests
 
-From this directory run the different test binaries:
+From this directory run the different test binaries; each prints `Success` and exits with 0 when
+all its tests pass:
 ```
 $ ./build/vfs_test_kl26z_if
 [...]

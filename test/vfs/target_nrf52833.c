@@ -49,6 +49,7 @@ target_cfg_t target_device_nrf52833 __ALIGNED(8) = {
     .erase_reset                    = 1,
     .target_vendor                  = "NordicSemiconductor",
     .target_part_number             = "nRF52833_xxAA",
+    .uf2_family_id                  = 0x621E937A,
 #if defined(INTERFACE_KL27Z)
     .rt_board_id                    = "9904",
 #elif defined(INTERFACE_NRF52820)
