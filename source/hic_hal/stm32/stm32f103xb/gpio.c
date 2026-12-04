@@ -171,6 +171,7 @@ void gpio_init(void)
     GPIO_InitStructure.Pull = GPIO_PULLUP;
     HAL_GPIO_Init(nRESET_PIN_PORT, &GPIO_InitStructure);
 
+#if defined(POWER_EN_PIN)
     // Turn on power to the board. When the target is unpowered
     // it holds the reset line low.
     HAL_GPIO_WritePin(POWER_EN_PIN_PORT, POWER_EN_PIN, GPIO_PIN_RESET);
@@ -178,6 +179,7 @@ void gpio_init(void)
     GPIO_InitStructure.Speed = GPIO_SPEED_FREQ_HIGH;
     GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_PP;
     HAL_GPIO_Init(POWER_EN_PIN_PORT, &GPIO_InitStructure);
+#endif
 
     // Setup the 8MHz MCO
     GPIO_InitStructure.Pin = GPIO_PIN_8;
