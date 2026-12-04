@@ -173,8 +173,10 @@ vfs_tests_t tests[] = {
         "files/OOBE-9900.bin",
         TARGET_FLASH
     },
+    // No .bin: the nRF51 image starts with the MBR, whose initial SP is not
+    // in RAM, so the generic vector table check does not take it
     {
-        "files/OOBE-9900.bin",
+        "files/OOBE-9900.uf2",
         "files/OOBE-9900.bin",
         TARGET_FLASH
     },

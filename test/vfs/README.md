@@ -28,20 +28,19 @@ $ cp \
   test/vfs/files
 ```
 
-Optionally, download `Out of box experience.hex` from [Out of box experience](https://microbit.org/get-started/user-guide/out-of-box-experience/) into `test/vfs` directory. Use the split universal tool then put the `ih-9900.hex` and `ih-9903.hex` file in `test/vfs/files`.
+Optionally, download `Out of box experience.hex` from
+[Out of box experience](https://microbit.org/get-started/user-guide/out-of-box-experience/) into
+`test/vfs/files`. It is a Universal Hex with an image for micro:bit V1 (board ID 9900, nRF51) and
+one for V2 (9903, nRF52833); `split_universal_hex.py` writes each as hex and bin, without the UICR
+data, which is not in the target's flash:
 
 ```
-$ ghead -n -4 files/ih-9900.hex > files/OOBE-9900.hex
-$ tail -n 1 files/ih-9900.hex >> files/OOBE-9900.hex
-$ arm-none-eabi-objcopy --gap-fill 0xFF -Iihex -Obinary files/OOBE-9900.hex files/OOBE-9900.bin
-$ ghead -n -4 files/ih-9903.hex > files/OOBE-9903.hex
-$ tail -n 1 files/ih-9903.hex >> files/OOBE-9903.hex
-$ arm-none-eabi-objcopy --gap-fill 0xFF -Iihex -Obinary files/OOBE-9903.hex files/OOBE-9903.bin
+$ python split_universal_hex.py "files/Out of box experience.hex" files/OOBE
 ```
 
 The UF2 files are made with `hex2uf2.py`, which needs the `intelhex` module from
 `requirements.txt`. The nRF52820 interface has its own UF2 family, `0x820D9A5F`; the KL27Z has
-none, so its files carry no family:
+none, and neither has the nRF51, so their files carry no family:
 
 ```
 $ for i in files/kl27z*_crc.hex ; do \
@@ -51,6 +50,7 @@ $ for i in files/nrf*_crc.hex ; do \
   python hex2uf2.py -o files/$(basename $i .hex).uf2 $i:0x820D9A5F ; \
 done
 $ python hex2uf2.py -o files/OOBE-9903.uf2 files/OOBE-9903.hex:0x621E937A
+$ python hex2uf2.py -o files/OOBE-9900.uf2 files/OOBE-9900.hex
 ```
 
 The target tests use a generated image for the nRF52833 target (family `0x621E937A`), and a
