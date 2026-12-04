@@ -35,6 +35,10 @@ static U16 DataInReceLen;
 static DAP_queue DAP_Cmd_queue;
 
 static volatile uint8_t  USB_ResponseIdle;
+// A request left unread in the endpoint because the queue was full; the endpoint NAKs meanwhile
+static volatile uint8_t  USB_RequestPending;
+
+void USBD_BULK_EP_BULKOUT_Event(U32 event);
 
 void usbd_bulk_init(void)
 {
@@ -42,6 +46,7 @@ void usbd_bulk_init(void)
     DataInReceLen = 0;
     DAP_queue_init(&DAP_Cmd_queue);
     USB_ResponseIdle = 1;
+    USB_RequestPending = 0;
 }
 
 /*
@@ -59,6 +64,10 @@ void USBD_BULK_EP_BULKIN_Event(U32 event)
     } else {
         USB_ResponseIdle = 1;
     }
+    if (USB_RequestPending && (DAP_Cmd_queue.free_count > 0)) {
+        USB_RequestPending = 0;
+        USBD_BULK_EP_BULKOUT_Event(0);
+    }
 }
 
 /*
@@ -71,6 +80,11 @@ void USBD_BULK_EP_BULKOUT_Event(U32 event)
 {
     U16 bytes_rece;
     uint8_t * rbuf;
+
+    if (DAP_Cmd_queue.free_count == 0) {
+        USB_RequestPending = 1;
+        return;
+    }
 
     bytes_rece      = USBD_ReadEP(usbd_bulk_ep_bulkout, ptrDataIn, USBD_Bulk_BulkBufSize - DataInReceLen);
     ptrDataIn      += bytes_rece;
