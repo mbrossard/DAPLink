@@ -88,6 +88,7 @@ void usbd_reset_core(void)
     USBD_EndPointMask  = 0x00010001;
     USBD_EndPointHalt  = 0x00000000;
     USBD_EndPointStall = 0x00000000;
+    usbd_class_reset();
 }
 
 
