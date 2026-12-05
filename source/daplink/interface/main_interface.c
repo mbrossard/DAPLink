@@ -31,6 +31,7 @@
 #include "swd_host.h"
 #include "info.h"
 #include "settings.h"
+#include "daplink_debug.h"
 #include "daplink.h"
 #include "util.h"
 #include "DAP.h"
@@ -278,6 +279,7 @@ void main_task(void * arg)
 
     // Initialize settings - required for asserts to work
     config_init();
+    debug_msg("DAPLink interface started\r\n");
 
 #ifdef USE_LEGACY_CMSIS_RTOS
     // Get a reference to this task
