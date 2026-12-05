@@ -211,10 +211,15 @@
 //         </h>
 //       </h>
 //     </e>
+#ifdef MSC_ENDPOINT_DISABLE
+#undef MSC_ENDPOINT
+#define MSC_ENDPOINT 0
+#else
 #ifndef MSC_ENDPOINT
 #define MSC_ENDPOINT 0
 #else
 #define MSC_ENDPOINT 1
+#endif
 #endif
 #define USBD_MSC_ENABLE             MSC_ENDPOINT
 #define USBD_MSC_EP_BULKIN          2
