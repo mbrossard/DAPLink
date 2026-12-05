@@ -432,6 +432,11 @@ __STATIC_FORCEINLINE void PIN_TDI_OUT(uint32_t bit)
 __STATIC_FORCEINLINE uint32_t PIN_TDO_IN(void)
 {
 #if ( DAP_JTAG != 0 )
+    // TDO changes on the falling TCK edge; give it time to settle before sampling.
+    __NOP();
+    __NOP();
+    __NOP();
+    __NOP();
     return (JTAG_TDO_PIN_PORT->IDR >> JTAG_TDO_PIN_Bit) & 1;
 #else
     return (0);   // Not available
