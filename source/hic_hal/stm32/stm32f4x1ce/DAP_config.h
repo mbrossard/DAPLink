@@ -189,7 +189,7 @@ __STATIC_INLINE void pin_out_init(GPIO_TypeDef* port, uint32_t pin, uint8_t bit)
         .Pin  = pin,
         .Mode = GPIO_MODE_OUTPUT_PP,
         .Pull  = GPIO_NOPULL,
-        .Speed = GPIO_SPEED_FREQ_VERY_HIGH,
+        .Speed = GPIO_SPEED_FREQ_MEDIUM,
     };
     HAL_GPIO_Init(port, &GPIO_InitStruct);
     port->BSRR = pin;
