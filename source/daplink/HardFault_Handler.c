@@ -23,6 +23,7 @@
 #include "settings.h"
 #include "util.h"
 #include "cortex_m.h"
+#include "daplink_debug.h"
 
 
 //hexdump logic on hardfault
@@ -65,6 +66,20 @@ __USED __NO_RETURN void _fault_handler(uint32_t _lr)
 #endif // __CORTEX_M
 
     util_assert(0);
+
+#if defined(DAPLINK_DEBUG) && (__CORTEX_M > 0x00)
+    debug_msg("HardFault pc=%08lx lr=%08lx cfsr=%08lx\r\n", stack[6], stack[5], SCB->CFSR);
+
+    // Stop here rather than reset when a debugger is attached, so the fault can be inspected.
+#if defined(DCB)
+    if (DCB->DHCSR & DCB_DHCSR_C_DEBUGEN_Msk) {
+#else
+    if (CoreDebug->DHCSR & CoreDebug_DHCSR_C_DEBUGEN_Msk) {
+#endif
+        __BKPT(0);
+    }
+#endif
+
     SystemReset();
 
     while (1); // Wait for reset
