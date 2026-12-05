@@ -31,7 +31,7 @@ __USED __NO_RETURN void _fault_handler(uint32_t _lr)
     uint32_t stk_ptr;
     uint32_t * stack = (uint32_t *)__get_MSP();
 
-    if ((_lr & 0xF) == 0xD) { //process stack
+    if (_lr & 0x4) { //process stack
         stack = (uint32_t *)__get_PSP();
     }
 
