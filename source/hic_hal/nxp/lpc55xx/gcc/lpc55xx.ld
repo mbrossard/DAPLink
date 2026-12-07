@@ -57,8 +57,9 @@ SECTIONS
   .text :
   {
     . = ALIGN(4);
-    *(.text)                 /* .text sections (code) */
-    *(.text*)                /* .text* sections (code) */
+    /* The SWD/JTAG bit loops run from RAM, away from flash wait states. */
+    *(EXCLUDE_FILE(*SW_DP.o *JTAG_DP.o *DAP.o) .text)
+    *(EXCLUDE_FILE(*SW_DP.o *JTAG_DP.o *DAP.o) .text*)
     *(.rodata)               /* .rodata sections (constants, strings, etc.) */
     *(.rodata*)              /* .rodata* sections (constants, strings, etc.) */
     *(.glue_7)               /* glue arm to thumb code */
@@ -150,6 +151,9 @@ SECTIONS
     *(.data)                 /* .data sections */
     *(.data*)                /* .data* sections */
     *(.ram_func)             /* RAM functions */
+    *SW_DP.o(.text .text*)
+    *JTAG_DP.o(.text .text*)
+    *DAP.o(.text .text*)
     KEEP(*(.jcr*))
     . = ALIGN(4);
     __data_end__ = .;        /* define a global symbol at data end */
