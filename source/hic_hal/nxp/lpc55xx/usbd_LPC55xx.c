@@ -101,6 +101,42 @@ static uint32_t s_next_ep_buf_addr = EP1_BUF_BASE;
 static uint32_t s_read_ctrl_out_next = 0;
 
 /*
+ *  USB RAM is device memory, where unaligned accesses fault, and the
+ *  library memcpy may use them. Copy whole aligned words on that side.
+ */
+
+static void usbram_write(volatile uint32_t *dst, const uint8_t *src, uint32_t cnt)
+{
+    uint32_t word;
+
+    for (; cnt >= 4; cnt -= 4, src += 4) {
+        memcpy(&word, src, 4);
+        *dst++ = word;
+    }
+
+    if (cnt) {
+        word = 0;
+        memcpy(&word, src, cnt);
+        *dst = word;
+    }
+}
+
+static void usbram_read(uint8_t *dst, const volatile uint32_t *src, uint32_t cnt)
+{
+    uint32_t word;
+
+    for (; cnt >= 4; cnt -= 4, dst += 4) {
+        word = *src++;
+        memcpy(dst, &word, 4);
+    }
+
+    if (cnt) {
+        word = *src;
+        memcpy(dst, &word, cnt);
+    }
+}
+
+/*
  *  Get EP CmdStat pointer
  *    Parameters:    EPNum: endpoint number
  *
@@ -578,7 +614,7 @@ uint32_t USBD_ReadEP(uint32_t EPNum, uint8_t *pData, uint32_t size)
         }
 
         dataptr = (uint8_t *)(EPBufInfo[EP_OUT_IDX(EPNum)].buf_ptr + EP0_SETUP_BUF_OFFSET * USBD_MAX_PACKET0);
-        memcpy(pData, dataptr, cnt);
+        usbram_read(pData, (volatile uint32_t *)dataptr, cnt);
 
         // Copy the SETUP packet into a struct we can read from more understandably.
         USB_SETUP_PACKET setup;
@@ -626,7 +662,7 @@ uint32_t USBD_ReadEP(uint32_t EPNum, uint8_t *pData, uint32_t size)
 
         cnt = MIN(cnt, size);
 
-        memcpy(pData, dataptr, cnt);
+        usbram_read(pData, (volatile uint32_t *)dataptr, cnt);
 
         *ptr = (*ptr & (EP_TYPE | EP_RF_TV)) |
                N_BYTES(EPBufInfo[EP_OUT_IDX(EPNum)].buf_len) |
@@ -675,7 +711,7 @@ uint32_t USBD_WriteEP(uint32_t EPNum, uint8_t *pData, uint32_t cnt)
     *ptr = cmdstat;
 
     dataptr = (uint32_t *)EPBufInfo[EP_IN_IDX(EPNum)].buf_ptr;
-    memcpy(dataptr, pData, cnt);
+    usbram_write(dataptr, pData, cnt);
 
     if (EPNum && (*ptr & EP_STALL)) {
         return (0);
