@@ -57,8 +57,8 @@
 #define JTAG_TDI_PIN_Bit             7
 
 #define JTAG_TDO_PIN_PORT            GPIOA
-#define JTAG_TDO_PIN                 GPIO_PIN_5
-#define JTAG_TDO_PIN_Bit             5
+#define JTAG_TDO_PIN                 GPIO_PIN_6
+#define JTAG_TDO_PIN_Bit             6
 
 // Status LED
 // There is only one LED connected to a GPIO

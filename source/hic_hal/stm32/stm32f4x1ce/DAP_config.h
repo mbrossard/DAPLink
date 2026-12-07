@@ -73,11 +73,17 @@ This information includes:
 
 /// Indicate that JTAG communication mode is available at the Debug Port.
 /// This information is returned by the command \ref DAP_Info as part of <b>Capabilities</b>.
+#ifndef DAP_JTAG
 #define DAP_JTAG                0               ///< JTAG Mode: 1 = available, 0 = not available.
+#endif
 
 /// Configure maximum number of JTAG devices on the scan chain connected to the Debug Access Port.
 /// This setting impacts the RAM requirements of the Debug Unit. Valid range is 1 .. 255.
+#if (DAP_JTAG == 1)
 #define DAP_JTAG_DEV_CNT        8U              ///< Maximum number of JTAG devices on scan chain.
+#else
+#define DAP_JTAG_DEV_CNT        0U              ///< Maximum number of JTAG devices on scan chain.
+#endif
 
 /// Default communication mode on the Debug Access Port.
 /// Used for the command \ref DAP_Connect when Port Default mode is selected.
@@ -264,9 +270,9 @@ __STATIC_INLINE void PORT_JTAG_SETUP (void) {
     // SWDIO/TMS input
     pin_in_init(SWDIO_IN_PIN_PORT, SWDIO_IN_PIN, SWDIO_IN_PIN_Bit, 1);
 #endif
-	  // TDI output
+    // TDI output
     pin_out_init(JTAG_TDI_PIN_PORT, JTAG_TDI_PIN, JTAG_TDI_PIN_Bit);
-		// TDO input
+    // TDO input
     pin_in_init(JTAG_TDO_PIN_PORT, JTAG_TDO_PIN, JTAG_TDO_PIN_Bit, 1);
     // RESET output OD HIGH
     pin_out_od_init(nRESET_PIN_PORT, nRESET_PIN, nRESET_PIN_Bit);
@@ -300,6 +306,10 @@ __STATIC_INLINE void PORT_OFF (void) {
     pin_in_init(SWDIO_OUT_PIN_PORT, SWDIO_OUT_PIN, SWDIO_OUT_PIN_Bit, 0);
 #if defined(SWDIO_IN_PIN)
     pin_in_init(SWDIO_IN_PIN_PORT, SWDIO_IN_PIN, SWDIO_IN_PIN_Bit, 0);
+#endif
+#if (DAP_JTAG != 0)
+    pin_in_init(JTAG_TDI_PIN_PORT, JTAG_TDI_PIN, JTAG_TDI_PIN_Bit, 0);
+    pin_in_init(JTAG_TDO_PIN_PORT, JTAG_TDO_PIN, JTAG_TDO_PIN_Bit, 0);
 #endif
 }
 

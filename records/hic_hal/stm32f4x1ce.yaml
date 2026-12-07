@@ -13,6 +13,7 @@ common:
         - RTE_DEVICE_FRAMEWORK_CLASSIC
         - HID_ENDPOINT_DISABLE
         - CDC_ENDPOINT_DISABLE
+        - DAP_JTAG=1
     includes:
         - source/hic_hal/stm32/stm32f4x1ce
         - source/hic_hal/stm32/stm32f4x1ce/cmsis
