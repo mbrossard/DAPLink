@@ -36,13 +36,6 @@ __WEAK void board_gpio_init(void)
 
 void gpio_init(void)
 {
-    // Enable hardfault on unaligned access for the interface only.
-    // If this is done in the bootloader than then it might (will) break
-    // older application firmware or firmware from 3rd party vendors.
-#if defined(DAPLINK_IF)
-    SCB->CCR |= SCB_CCR_UNALIGN_TRP_Msk;
-#endif
-
     // Ensure clocks are enabled.
     SYSCON->AHBCLKCTRLSET[0] = SYSCON_AHBCLKCTRL0_IOCON_MASK
                                 | SYSCON_AHBCLKCTRL0_GPIO0_MASK;
