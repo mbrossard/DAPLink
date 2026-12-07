@@ -1,0 +1,8 @@
+common:
+    includes:
+        - source/board/nanodap
+    macros:
+        - IO_CONFIG_OVERRIDE
+        - DAP_JTAG=1
+        - MSC_ENDPOINT_DISABLE
+        - BOARD_USB_BMAXPOWER=0x32
