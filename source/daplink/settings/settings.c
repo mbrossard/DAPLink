@@ -85,9 +85,10 @@ void config_init()
     // Read settings from RAM if the key is valid
     new_size = sizeof(config_ram);
 
-    initial_hold_in_bl = config_ram.hold_in_bl;
+    initial_hold_in_bl = 0;
 
     if (CFG_KEY == config_ram.key) {
+        initial_hold_in_bl = config_ram.hold_in_bl;
         uint32_t size = MIN(config_ram.size, sizeof(config_ram));
         new_size = MAX(config_ram.size, sizeof(config_ram));
         memcpy(&config_ram_copy, (void *)&config_ram, size);
