@@ -55,6 +55,12 @@ void gpio_init(void)
     GPIO_InitStruct.Pin = MSC_LED_PIN;
     HAL_GPIO_Init(MSC_LED_PIN_PORT, &GPIO_InitStruct);
     HAL_GPIO_WritePin(MSC_LED_PIN_PORT, MSC_LED_PIN, GPIO_PIN_RESET);
+
+    // An undriven TX line feeds noise into the target's UART receiver
+    HAL_GPIO_WritePin(UART_TX_PIN_PORT, UART_TX_PIN, GPIO_PIN_SET);
+    GPIO_InitStruct.Pin = UART_TX_PIN;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(UART_TX_PIN_PORT, &GPIO_InitStruct);
 }
 
 void gpio_set_hid_led(gpio_led_state_t state)

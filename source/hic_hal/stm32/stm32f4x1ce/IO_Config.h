@@ -60,6 +60,10 @@
 #define JTAG_TDO_PIN                 GPIO_PIN_6
 #define JTAG_TDO_PIN_Bit             6
 
+// VCOM TX (USART2 TX), held idle-high until a UART driver takes it
+#define UART_TX_PIN_PORT             GPIOA
+#define UART_TX_PIN                  GPIO_PIN_2
+
 // Status LED
 // There is only one LED connected to a GPIO
 
