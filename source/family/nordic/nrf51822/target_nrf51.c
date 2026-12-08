@@ -38,6 +38,7 @@ target_cfg_t target_device_nrf51822_16 = {
     .erase_reset                    = 1,
     .target_vendor                  = "NordicSemiconductor",
     .target_part_number             = "nRF51822_xxAA",
+    .uf2_family_id                  = 0x6B679AF1,
 };
 
 // target information for model with 32 KB RAM
@@ -54,4 +55,5 @@ target_cfg_t target_device_nrf51822_32 = {
     .erase_reset                    = 1,
     .target_vendor                  = "NordicSemiconductor",
     .target_part_number             = "nRF51822_xxAA",
+    .uf2_family_id                  = 0x6B679AF1,
 };

@@ -70,6 +70,7 @@ target_cfg_t target_device_nrf52833 = {
     .erase_reset                    = 1,
     .target_vendor                  = "NordicSemiconductor",
     .target_part_number             = "nRF52833_xxAA",
+    .uf2_family_id                  = 0x621E937A,
 };
 
 // target information for nRF52840 with 256 KB RAM / 1024 KB Flash
