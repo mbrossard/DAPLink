@@ -12,7 +12,6 @@ common:
         - OS_CLOCK=84000000
         - RTE_DEVICE_FRAMEWORK_CLASSIC
         - HID_ENDPOINT_DISABLE
-        - CDC_ENDPOINT_DISABLE
         - DAP_JTAG=1
     includes:
         - source/hic_hal/stm32/stm32f4x1ce
@@ -25,6 +24,7 @@ common:
             - source/hic_hal/stm32/stm32f4x1ce/cmsis
             - source/hic_hal/stm32/hal/STM32F4xx_HAL_Driver/Src
             - source/hic_hal/stm32/shared/usb_otg
+            - source/hic_hal/cmsis-driver/uart/uart.c
 
 tool_specific:
     uvision:

@@ -92,4 +92,10 @@
 #define MSC_LED_PIN                  GPIO_PIN_13
 #define MSC_LED_PIN_Bit              13
 
+// cmsis-driver/uart/uart.c configuration
+#include "Driver_USART.h"
+extern ARM_DRIVER_USART Driver_USART2;
+#define CMSIS_UART_INSTANCE          (Driver_USART2)
+#define CMSIS_UART_IRQ               (USART2_IRQn)
+
 #endif

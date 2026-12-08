@@ -1,0 +1,3 @@
+common:
+    macros:
+        - CDC_ENDPOINT_DISABLE

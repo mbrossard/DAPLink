@@ -1,0 +1,3 @@
+common:
+    macros:
+        - MSC_ENDPOINT_DISABLE
