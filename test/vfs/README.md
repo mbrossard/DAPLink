@@ -40,7 +40,8 @@ $ python split_universal_hex.py "files/Out of box experience.hex" files/OOBE
 
 The UF2 files are made with `hex2uf2.py`, which needs the `intelhex` module from
 `requirements.txt`. The nRF52820 interface has its own UF2 family, `0x820D9A5F`; the KL27Z has
-none, and neither has the nRF51, so their files carry no family:
+none, so its files carry no family. The nRF51 family, `0x6B679AF1`, is DAPLink's own, as none
+is registered for it; `OOBE.uf2` holds both micro:bit images, and each interface takes its own:
 
 ```
 $ for i in files/kl27z*_crc.hex ; do \
@@ -50,7 +51,9 @@ $ for i in files/nrf*_crc.hex ; do \
   python hex2uf2.py -o files/$(basename $i .hex).uf2 $i:0x820D9A5F ; \
 done
 $ python hex2uf2.py -o files/OOBE-9903.uf2 files/OOBE-9903.hex:0x621E937A
-$ python hex2uf2.py -o files/OOBE-9900.uf2 files/OOBE-9900.hex
+$ python hex2uf2.py -o files/OOBE-9900.uf2 files/OOBE-9900.hex:0x6B679AF1
+$ python hex2uf2.py -o files/OOBE.uf2 files/OOBE-9900.hex:0x6B679AF1 files/OOBE-9903.hex:0x621E937A
+$ python hex2uf2.py -o files/OOBE-rev.uf2 files/OOBE-9903.hex:0x621E937A files/OOBE-9900.hex:0x6B679AF1
 ```
 
 The target tests use a generated image for the nRF52833 target (family `0x621E937A`), and a

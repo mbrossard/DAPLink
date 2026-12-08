@@ -94,6 +94,8 @@ vfs_tests_t tests[] = {
         "files/OOBE-9903.bin",
         TARGET_FLASH
     },
+    { "files/OOBE.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
+    { "files/OOBE-rev.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
 };
 #endif
 #endif
@@ -157,6 +159,8 @@ vfs_tests_t tests[] = {
         "files/OOBE-9903.bin",
         TARGET_FLASH
     },
+    { "files/OOBE.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
+    { "files/OOBE-rev.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
 };
 #endif
 #endif
@@ -180,6 +184,8 @@ vfs_tests_t tests[] = {
         "files/OOBE-9900.bin",
         TARGET_FLASH
     },
+    { "files/OOBE.uf2", "files/OOBE-9900.bin", TARGET_FLASH },
+    { "files/OOBE-rev.uf2", "files/OOBE-9900.bin", TARGET_FLASH },
 };
 #endif
 
