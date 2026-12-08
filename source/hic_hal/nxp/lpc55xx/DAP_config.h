@@ -312,6 +312,10 @@ __STATIC_FORCEINLINE void     PIN_SWDIO_TMS_CLR(void)
 */
 __STATIC_FORCEINLINE uint32_t PIN_SWDIO_IN(void)
 {
+    // SWDIO changes on the rising SWCLK edge; give it time to settle before sampling.
+    __NOP();
+    __NOP();
+    __NOP();
     return GPIO->B[PIN_PIO_PORT][PIN_TMS_SWDIO];
 }
 
@@ -370,6 +374,15 @@ __STATIC_FORCEINLINE void     PIN_TDI_OUT(uint32_t bit)
 */
 __STATIC_FORCEINLINE uint32_t PIN_TDO_IN(void)
 {
+    // TDO changes on the falling TCK edge; give it time to settle before sampling.
+    __NOP();
+    __NOP();
+    __NOP();
+    __NOP();
+    __NOP();
+    __NOP();
+    __NOP();
+    __NOP();
     return GPIO->B[PIN_PIO_PORT][PIN_TDO_SWO];
 }
 
