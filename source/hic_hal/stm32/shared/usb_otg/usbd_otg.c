@@ -148,6 +148,11 @@ void USBD_Reset(void)
     // Flush all IN Endpoint FIFOs
     USBD_FlushInEpFifo (0x10U);
 
+    // Drop any OUT packet left unread in the RX FIFO and resume RX FIFO interrupts
+    OTG->GRSTCTL = USB_OTG_GRSTCTL_RXFFLSH;
+    while ((OTG->GRSTCTL & USB_OTG_GRSTCTL_RXFFLSH) != 0U) {}
+    OTG->GINTMSK |= USB_OTG_GINTMSK_RXFLVLM;
+
     // Set device address to 0
     OTG_DEV->DCFG     = (OTG_DEV->DCFG & ~USB_OTG_DCFG_DAD_Msk);
     OTG_DEV->DAINTMSK =  OTG_DAINT_IEPINT(0U)    |  // Enable IN Endpoint0 interrupt
