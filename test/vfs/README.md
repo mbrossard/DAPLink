@@ -67,6 +67,7 @@ $ python hex2uf2.py -o files/target-nofamily.uf2 files/target.hex
 $ python hex2uf2.py --comment -o files/target-comment.uf2 files/target.hex:0x621E937A
 $ python hex2uf2.py -o files/target-multi.uf2 files/other.hex:0x1B57745F files/target.hex:0x621E937A
 $ python hex2uf2.py -o files/target-wrong.uf2 files/other.hex:0x1B57745F
+$ python hex2uf2.py -o files/target-first.uf2 files/target.hex:0x621E937A files/other.hex:0x1B57745F
 ```
 
 The out-of-box files are optional: a test whose file is missing is skipped.

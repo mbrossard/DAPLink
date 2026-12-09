@@ -6,6 +6,7 @@
 
 #include "error.h"
 #include "file_stream.h"
+#include "msd_stream.h"
 #include "daplink_addr.h"
 #include "daplink_debug.h"
 #include "util.h"
@@ -20,10 +21,12 @@ typedef struct {
     flash_location_t location;
     uint32_t write_size;    // Bytes per stream write, as several USB sectors; 0 for one sector
     error_t close_status;   // Expected from stream_close(); a failure needs no reference file
+    bool vendor;            // Through the vendor commands: open by extension, every byte in write_size chunks
 } vfs_tests_t;
 
 // Target images from make_target_image.py and hex2uf2.py, in both
-// interface builds: the test target is an nRF52833
+// interface builds: the test target is an nRF52833. Vendor writes of 62
+// bytes are what fits in a 64-byte HID report.
 #define TARGET_TESTS \
     { "files/target.hex", "files/target.bin", TARGET_FLASH }, \
     { "files/target.bin", "files/target.bin", TARGET_FLASH }, \
@@ -33,7 +36,15 @@ typedef struct {
     { "files/target-comment.uf2", "files/target.bin", TARGET_FLASH }, \
     { "files/target-multi.uf2", "files/target.bin", TARGET_FLASH }, \
     { "files/target-multi.uf2", "files/target.bin", TARGET_FLASH, 4096 }, \
-    { "files/target-wrong.uf2", NULL, TARGET_FLASH, 0, ERROR_FD_INCOMPATIBLE_IMAGE },
+    { "files/target-wrong.uf2", NULL, TARGET_FLASH, 0, ERROR_FD_INCOMPATIBLE_IMAGE }, \
+    { "files/target.hex", "files/target.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true }, \
+    { "files/target.bin", "files/target.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true }, \
+    { "files/target.uf2", "files/target.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true }, \
+    { "files/target.uf2", "files/target.bin", TARGET_FLASH, 1024, ERROR_SUCCESS, true }, \
+    { "files/target-multi.uf2", "files/target.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true }, \
+    { "files/target-first.uf2", "files/target.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true }, \
+    { "files/target-first.uf2", "files/target.bin", TARGET_FLASH, 1024, ERROR_SUCCESS, true }, \
+    { "files/target-wrong.uf2", NULL, TARGET_FLASH, 62, ERROR_FD_INCOMPATIBLE_IMAGE, true },
 
 #if defined(INTERFACE_NRF52820)
 #if defined(DAPLINK_BL)
@@ -96,6 +107,7 @@ vfs_tests_t tests[] = {
     },
     { "files/OOBE.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
     { "files/OOBE-rev.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
+    { "files/OOBE-rev.uf2", "files/OOBE-9903.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true },
 };
 #endif
 #endif
@@ -161,6 +173,7 @@ vfs_tests_t tests[] = {
     },
     { "files/OOBE.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
     { "files/OOBE-rev.uf2", "files/OOBE-9903.bin", TARGET_FLASH },
+    { "files/OOBE-rev.uf2", "files/OOBE-9903.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true },
 };
 #endif
 #endif
@@ -185,6 +198,7 @@ vfs_tests_t tests[] = {
         TARGET_FLASH
     },
     { "files/OOBE.uf2", "files/OOBE-9900.bin", TARGET_FLASH },
+    { "files/OOBE.uf2", "files/OOBE-9900.bin", TARGET_FLASH, 62, ERROR_SUCCESS, true },
     { "files/OOBE-rev.uf2", "files/OOBE-9900.bin", TARGET_FLASH },
 };
 #endif
@@ -233,6 +247,13 @@ static uint8_t *flash_at(flash_location_t location, uint32_t pos, uint32_t size)
     }
 }
 
+static uint8_t stream_type_of(const char *path)
+{
+    const char *ext = strrchr(path, '.');
+    return (ext && !strcmp(ext, ".hex")) ? STREAM_TYPE_HEX :
+           (ext && !strcmp(ext, ".uf2")) ? STREAM_TYPE_UF2 : STREAM_TYPE_BIN;
+}
+
 static void run(const vfs_tests_t *test)
 {
     static uint8_t buffer[4096];
@@ -242,7 +263,7 @@ static void run(const vfs_tests_t *test)
     error_t status = ERROR_SUCCESS;
     FILE *f;
 
-    util_assert(to_read <= sizeof(buffer) && (to_read % 512) == 0);
+    util_assert(to_read <= sizeof(buffer) && (test->vendor || (to_read % 512) == 0));
 #if defined(DAPLINK_IF)
     if (test->location == TARGET_FLASH) {
         // Start each target test from erased flash, so a gap reads 0xFF
@@ -251,7 +272,21 @@ static void run(const vfs_tests_t *test)
 #endif
 
     f = fopen(test->input_file, "rb");
-    while ((l = fread(buffer, 1, to_read, f)) > 0) {
+    if (test->vendor) {
+        static uint8_t sector[512];
+        status = msd_stream_open(stream_type_of(test->input_file), sector);
+        while ((ERROR_SUCCESS == status) && ((l = fread(buffer, 1, to_read, f)) > 0)) {
+            status = msd_stream_write(buffer, l);
+            if (ERROR_SUCCESS_DONE == status || ERROR_SUCCESS_DONE_OR_CONTINUE == status) {
+                status = ERROR_SUCCESS;
+            }
+        }
+        if (status != ERROR_SUCCESS) {
+            fprintf(stderr, "Error '%s' (%i): %s\r\n", test->input_file, status, error_get_string(status));
+            exit(-1);
+        }
+    }
+    while (!test->vendor && (l = fread(buffer, 1, to_read, f)) > 0) {
         if (first_block) {
             status = stream_open(stream_start_identify(buffer, l));
             if (status != ERROR_SUCCESS) {
@@ -270,7 +305,7 @@ static void run(const vfs_tests_t *test)
     }
     fclose(f);
 
-    status = stream_close();
+    status = test->vendor ? msd_stream_close() : stream_close();
     if (status != test->close_status) {
         fprintf(stderr, "Error '%s' closing stream: %s, expected %s\r\n", test->input_file,
                 error_get_string(status), error_get_string(test->close_status));
@@ -293,7 +328,8 @@ static void run(const vfs_tests_t *test)
         pos += l;
     }
     fclose(f);
-    fprintf(stderr, "Success '%s', %u-byte writes (checked %u bytes)\r\n", test->input_file, to_read, pos);
+    fprintf(stderr, "Success '%s', %u-byte %swrites (checked %u bytes)\r\n", test->input_file, to_read,
+            test->vendor ? "vendor " : "", pos);
 }
 
 int main(int argc, char **argv)

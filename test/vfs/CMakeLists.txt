@@ -29,6 +29,7 @@ set(SOURCES main.c intf_flash.c util.c
     ../../source/daplink/drag-n-drop/flash_decoder.c
     ../../source/daplink/drag-n-drop/flash_intf.c
     ../../source/daplink/drag-n-drop/flash_manager.c
+    ../../source/daplink/drag-n-drop/msd_stream.c
     ../../source/daplink/drag-n-drop/virtual_fs.c
     ../../source/daplink/error.c
     ../../source/daplink/validation.c
