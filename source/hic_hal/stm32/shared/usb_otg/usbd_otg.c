@@ -443,7 +443,13 @@ void USBD_ClrStallEP(U32 EPNum)
     if (ep_dir) {                                 // IN Endpoint
         if ((OTG_DIEPCTL(ep_num) & USB_OTG_DIEPCTL_EPENA) != 0U) {  // If Endpoint enabled
             OTG_DIEPCTL(ep_num) |= USB_OTG_DIEPCTL_EPDIS; // Disable Endpoint
+            uint32_t tout_cnt = SystemCoreClock / 64U;
+            while ((OTG_DIEPINT(ep_num) & USB_OTG_DIEPINT_EPDISD) == 0U) {
+                if (tout_cnt-- == 0U) { break; }
+            }
         }
+        // Drop data armed before the halt
+        USBD_FlushInEpFifo(ep_num);
 
         // Set DATA0 PID for Interrupt and Bulk Endpoint
         if (((OTG_DIEPCTL(ep_num) & USB_OTG_DIEPCTL_EPTYP_Msk) >> USB_OTG_DIEPCTL_EPTYP_Pos) > 1U) {

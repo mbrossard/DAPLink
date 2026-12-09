@@ -70,6 +70,14 @@ void USBD_BULK_EP_BULKIN_Event(U32 event)
     }
 }
 
+void usbd_bulk_clear_halt(U32 EPNum)
+{
+    // The reply armed on the endpoint was flushed and will never complete
+    if (EPNum == USB_ENDPOINT_IN(usbd_bulk_ep_bulkin)) {
+        USBD_BULK_EP_BULKIN_Event(0);
+    }
+}
+
 /*
  *  USB Device Bulk Out Endpoint Event Callback
  *    Parameters:      event: not used (just for compatibility)

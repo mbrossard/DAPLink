@@ -1824,6 +1824,14 @@ void usbd_class_reset(void)
 #endif
 }
 
+/* A cleared endpoint halt drops the transfer that was armed on the endpoint */
+void usbd_class_clear_halt(U32 EPNum)
+{
+#if (USBD_BULK_ENABLE)
+    usbd_bulk_clear_halt(EPNum);
+#endif
+}
+
 __WEAK void board_usb_sof_event(void) {}
 
 #if   ((USBD_HID_ENABLE) || (USBD_ADC_ENABLE) || (USBD_CDC_ACM_ENABLE) || (USBD_CLS_ENABLE))

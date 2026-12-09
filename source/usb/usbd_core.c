@@ -277,6 +277,7 @@ static inline BOOL USBD_ReqSetClrFeature(U32 sc)
 
                         USBD_ClrStallEP(n);
                         USBD_ReqClrFeature_MSC(n);
+                        usbd_class_clear_halt(n);
                         USBD_EndPointHalt &= ~m;
                     }
                 } else {

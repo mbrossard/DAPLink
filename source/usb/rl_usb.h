@@ -115,6 +115,8 @@ extern BOOL  usbd_cls_ep_req(BOOL setup);
 
 extern void  usbd_bulk_init(void);
 extern void  usbd_class_reset(void);
+extern void  usbd_class_clear_halt(U32 EPNum);
+extern void  usbd_bulk_clear_halt(U32 EPNum);
 
 #ifdef __cplusplus
 }
