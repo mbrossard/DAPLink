@@ -34,7 +34,9 @@
 #error "USB Device does not support enough endpoints"
 #endif
 
-#if ((USBD_RX_FIFO_SIZE + USBD_FIFO_SIZE_SUM) > USB_OTG_BUFFER_SIZE)
+#define USBD_TX_FIFO_MIN_SIZE    64U
+
+#if ((USBD_RX_FIFO_SIZE + USBD_FIFO_SIZE_SUM + (USB_OTG_ENDPOINT_NUM + 1) * USBD_TX_FIFO_MIN_SIZE) > USB_OTG_BUFFER_SIZE)
 #error "FIFO sizes too large for buffer"
 #endif
 
@@ -153,6 +155,11 @@ void USBD_Reset(void)
     while ((OTG->GRSTCTL & USB_OTG_GRSTCTL_RXFFLSH) != 0U) {}
     OTG->GINTMSK |= USB_OTG_GINTMSK_RXFLVLM;
 
+    // CDC reads postponed OUT packets and starts sends from the SOF event
+    if (USBD_P_SOF_Event) {
+        OTG->GINTMSK |= USB_OTG_GINTMSK_SOFM;
+    }
+
     // Set device address to 0
     OTG_DEV->DCFG     = (OTG_DEV->DCFG & ~USB_OTG_DCFG_DAD_Msk);
     OTG_DEV->DAINTMSK =  OTG_DAINT_IEPINT(0U)    |  // Enable IN Endpoint0 interrupt
@@ -171,8 +178,15 @@ void USBD_Reset(void)
     uint32_t offset   =  USBD_RX_FIFO_SIZE / 4U;
     OTG->GRXFSIZ      =  offset;
     for (uint32_t i = 0; i <= USB_OTG_ENDPOINT_NUM; i++) {
-        uint32_t current = FifoTxSizes[i] / 4U;
-        OTG->DIEPTXF[i] = offset | (current << USB_OTG_DIEPTXF_INEPTXFD_Pos);
+        // A TX FIFO is at least 16 words deep
+        uint32_t current = MAX(FifoTxSizes[i], USBD_TX_FIFO_MIN_SIZE) / 4U;
+        uint32_t value = offset | (current << USB_OTG_DIEPTXF_INEPTXFD_Pos);
+        // EP0 has its own register; DIEPTXF[0] is EP1's
+        if (i == 0U) {
+            OTG->DIEPTXF0_HNPTXFSIZ = value;
+        } else {
+            OTG->DIEPTXF[i - 1U] = value;
+        }
         offset += current;
     }
 
