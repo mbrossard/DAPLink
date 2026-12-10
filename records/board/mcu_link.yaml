@@ -2,6 +2,9 @@ common:
     macros:
         - MCU_LINK_SUPPORT
         - MCU_LINK_PRO_GREETING
+        - BOARD_USB_BMAXPOWER=0x32
+        - DAPLINK_DEBUG
+        - DAPLINK_DEBUG_RTT
     sources:
         board:
             - source/board/mcu-link.c
